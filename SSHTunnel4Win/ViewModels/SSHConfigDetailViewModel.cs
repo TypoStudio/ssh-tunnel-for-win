@@ -44,6 +44,7 @@ public partial class SSHConfigDetailViewModel : ObservableObject
 
     private void LoadEntry()
     {
+        _store.ReloadIfChangedOnDisk();
         var entry = _store.Entries.FirstOrDefault(e => e.Id == _entryId);
         if (entry == null) return;
 
@@ -83,8 +84,11 @@ public partial class SSHConfigDetailViewModel : ObservableObject
     private void SaveDraft()
     {
         if (_isLoading) return;
+        // 앱 밖에서 바뀐 내용 위에 이번 편집을 얹는다
+        _store.ReloadIfChangedOnDisk();
         var entry = _store.Entries.FirstOrDefault(e => e.Id == _entryId);
         if (entry == null) return;
+        var before = Snapshot(entry);
 
         entry.Host = Host;
         entry.SourceFile = SourceFile;
@@ -109,8 +113,13 @@ public partial class SSHConfigDetailViewModel : ObservableObject
                 entry.Directives.Add(new SSHConfigDirective { Key = vm.Key, Value = vm.Value });
         }
 
+        // 항목을 고르거나 바인딩이 같은 값을 되돌려줄 때는 파일을 쓰지 않는다
+        if (Snapshot(entry) == before) return;
         _store.Update(entry);
     }
+
+    private static string Snapshot(SSHConfigEntry entry) =>
+        entry.SourceFile + "\n" + SSHConfigParser.Serialize(new() { entry });
 
     partial void OnHostChanged(string value) => SaveDraft();
     partial void OnSourceFileChanged(string value) => SaveDraft();
