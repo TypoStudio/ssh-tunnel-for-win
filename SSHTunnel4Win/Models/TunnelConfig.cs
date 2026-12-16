@@ -145,6 +145,53 @@ public class SSHTunnelConfig
     [JsonIgnore]
     public string DisplayName => string.IsNullOrEmpty(Name) ? Host : Name;
 
+    /// <summary>AdditionalArgs as ssh arguments, ready to launch with.</summary>
+    [JsonIgnore]
+    public List<string> LaunchExtraArgs =>
+        RemoveBackgroundFlag(AdditionalArgs.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+
+    private const string NoValueFlags = "46AaCfGgKkMNnqsTtVvXxYy";
+    private const string ValueFlags = "BbcDEeFIiJLlmOoPpQRSWw";
+
+    /// <summary>Drops "-f", alone or inside a bundle such as "-fN". With it ssh forks into the
+    /// background and the process the app started exits, so the app reports the tunnel as
+    /// disconnected while the forked ssh keeps the ports open out of its reach.</summary>
+    public static List<string> RemoveBackgroundFlag(IEnumerable<string> tokens)
+    {
+        var result = new List<string>();
+        var nextIsValue = false;
+        foreach (var token in tokens)
+        {
+            if (nextIsValue)
+            {
+                result.Add(token);
+                nextIsValue = false;
+                continue;
+            }
+            if (!token.StartsWith('-') || token.Length < 2 || token == "--")
+            {
+                result.Add(token);
+                continue;
+            }
+            var kept = new System.Text.StringBuilder("-");
+            for (var i = 1; i < token.Length; i++)
+            {
+                var c = token[i];
+                if (NoValueFlags.Contains(c))
+                {
+                    if (c != 'f') kept.Append(c);
+                    continue;
+                }
+                // An option taking a value (or one we don't know): the rest is kept verbatim
+                kept.Append(token, i, token.Length - i);
+                nextIsValue = ValueFlags.Contains(c) && i == token.Length - 1;
+                break;
+            }
+            if (kept.Length > 1) result.Add(kept.ToString());
+        }
+        return result;
+    }
+
     /// <summary>True when enough is filled in for ssh to have a chance of connecting.</summary>
     [JsonIgnore]
     public bool IsConnectable =>

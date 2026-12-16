@@ -396,11 +396,7 @@ public class SSHProcessManager
         foreach (var entry in config.Tunnels)
             args.AddRange(new[] { entry.Type.Flag(), entry.SshArgument });
 
-        if (!string.IsNullOrEmpty(config.AdditionalArgs))
-        {
-            var extra = config.AdditionalArgs.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            args.AddRange(extra);
-        }
+        args.AddRange(config.LaunchExtraArgs);
 
         args.Add($"{config.Username}@{config.Host}");
         return args;

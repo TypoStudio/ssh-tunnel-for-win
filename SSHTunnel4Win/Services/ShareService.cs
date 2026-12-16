@@ -297,7 +297,7 @@ public static class ShareService
 
         config.Host = target;
         config.Name = target;
-        config.AdditionalArgs = string.Join(" ", extra);
+        config.AdditionalArgs = string.Join(" ", SSHTunnelConfig.RemoveBackgroundFlag(extra));
         return config;
     }
 
